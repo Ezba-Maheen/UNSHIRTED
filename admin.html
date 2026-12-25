@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNSHIRTED — Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background: #f7f7f7;
+      color: #0d0d0d;
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 6%;
+      background: #fff;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    .brand { font-size: 1.2rem; font-weight: 900; letter-spacing: -0.05em; text-transform: uppercase; }
+    .btn {
+      background: #0d0d0d;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .btn:hover { background: #2b2b2b; }
+    .btn:disabled { background: #888; cursor: not-allowed; }
+    .btn-outline { background: #fff; color: #0d0d0d; border: 1px solid #ccc; }
+    .btn-outline:hover { border-color: #0d0d0d; }
+    .btn-danger { background: #c62828; }
+    .btn-danger:hover { background: #9e1f1f; }
+
+    .container { max-width: 1100px; margin: 32px auto; padding: 0 5%; }
+    .card {
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    h2 {
+      font-size: 1rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 16px;
+    }
+
+    #loginView { max-width: 380px; margin: 80px auto; }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #555;
+      margin-bottom: 5px;
+    }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d4d4d4;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .field input:focus, .field textarea:focus { outline: none; border-color: #0d0d0d; }
+    .msg { font-size: 0.85rem; margin-top: 10px; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tab {
+      padding: 10px 18px;
+      border: 1px solid #d4d4d4;
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .tab.active { background: #0d0d0d; color: #fff; border-color: #0d0d0d; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .preview-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .preview-strip img {
+      width: 64px;
+      height: 80px;
+      object-fit: cover;
+      border: 1px solid #e5e5e5;
+    }
+
+    .prod-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+    .prod-item {
+      border: 1px solid #e5e5e5;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prod-item img { width: 100%; aspect-ratio: 4/5; object-fit: cover; background: #f2f2f2; }
+    .prod-item strong { font-size: 0.95rem; }
+    .prod-item span { font-size: 0.85rem; color: #555; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+    th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #666; }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="brand">UNSHIRTED / ADMIN</span>
+    <button class="btn btn-outline" id="logoutBtn" style="display:none;">Log Out</button>
+  </header>
+
+  <div class="container" id="loginView">
+    <div class="card">
+      <h2>Admin Login</h2>
+      <form id="loginForm">
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="email" required placeholder="you@email.com" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Sign In</button>
+        <div class="msg" id="loginMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="container" id="dashView" style="display:none;">
+    <div class="tabs">
+      <button class="tab active" data-tab="productsTab">Products</button>
+      <button class="tab" data-tab="ordersTab">Orders</button>
+    </div>
+
+    <div id="productsTab">
+      <div class="card">
+        <h2>Add New Shirt</h2>
+        <form id="addProductForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>Shirt Name</label>
+              <input type="text" id="pName" required placeholder="e.g. NO." />
+            </div>
+            <div class="field">
+              <label>Slogan (Printed Text)</label>
+              <input type="text" id="pSlogan" required placeholder="e.g. NO" />
+            </div>
+            <div class="field">
+              <label>Price (PKR)</label>
+              <input type="number" id="pPrice" required placeholder="1850" />
+            </div>
+            <div class="field">
+              <label>Product Images (Select Multiple)</label>
+              <input type="file" id="pImages" accept="image/*" multiple required />
+              <div id="imgPreview" class="preview-strip"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea id="pDesc" rows="2" placeholder="Heavyweight 200 GSM white cotton tee."></textarea>
+          </div>
+          <button type="submit" class="btn" id="saveProdBtn">Upload &amp; Save Shirt</button>
+          <div class="msg" id="prodMsg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Live Shirts</h2>
+        <div class="prod-grid" id="prodList">Loading...</div>
+      </div>
+    </div>
+
+    <div id="ordersTab" style="display:none;">
+      <div class="card">
+        <h2>Incoming Orders</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // PASTE YOUR SUPABASE KEYS
+    const SUPABASE_URL = "https://hqzsqspjcxsmrabyziwy.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_T6eSqKcNhYHdki1FBN7lcA_TWvMONQF";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const loginView = document.getElementById("loginView");
+    const dashView = document.getElementById("dashView");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        loginView.style.display = "none";
+        dashView.style.display = "block";
+        logoutBtn.style.display = "inline-block";
+        loadProducts();
+        loadOrders();
+      } else {
+        loginView.style.display = "block";
+        dashView.style.display = "none";
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const msg = document.getElementById("loginMsg");
+      msg.textContent = "Signing in...";
+
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        msg.style.color = "#c62828";
+        msg.textContent = error.message;
+      } else {
+        msg.textContent = "";
+        checkSession();
+      }
+    };
+
+    logoutBtn.onclick = async () => {
+      await sb.auth.signOut();
+      checkSession();
+    };
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("productsTab").style.display = btn.dataset.tab === "productsTab" ? "block" : "none";
+        document.getElementById("ordersTab").style.display = btn.dataset.tab === "ordersTab" ? "block" : "none";
+      };
+    });
+
+    // Multi-image preview
+    document.getElementById("pImages").onchange = (e) => {
+      const preview = document.getElementById("imgPreview");
+      preview.innerHTML = "";
+      Array.from(e.target.files).forEach(file => {
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(file);
+        preview.appendChild(img);
+      });
+    };
+
+    // Upload multiple images + insert product
+    document.getElementById("addProductForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveProdBtn");
+      const msg = document.getElementById("prodMsg");
+      const files = Array.from(document.getElementById("pImages").files);
+      if (!files.length) return;
+
+      btn.disabled = true;
+      btn.textContent = `Uploading ${files.length} image(s)...`;
+      msg.textContent = "";
+
+      const uploadedUrls = [];
+      for (const file of files) {
+        const ext = file.name.split(".").pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+        const { error: uploadErr } = await sb.storage
+          .from("products")
+          .upload(fileName, file, { contentType: file.type });
+
+        if (uploadErr) {
+          btn.disabled = false;
+          btn.textContent = "Upload & Save Shirt";
+          msg.style.color = "#c62828";
+          msg.textContent = "Upload failed: " + uploadErr.message;
+          return;
+        }
+
+        const { data: { publicUrl } } = sb.storage.from("products").getPublicUrl(fileName);
+        uploadedUrls.push(publicUrl);
+      }
+
+      const { error: insertErr } = await sb.from("products").insert([{
+        name: document.getElementById("pName").value.trim(),
+        slogan: document.getElementById("pSlogan").value.trim(),
+        price_pkr: parseInt(document.getElementById("pPrice").value, 10),
+        description: document.getElementById("pDesc").value.trim(),
+        image_url: uploadedUrls[0],
+        images: uploadedUrls
+      }]);
+
+      btn.disabled = false;
+      btn.textContent = "Upload & Save Shirt";
+
+      if (insertErr) {
+        msg.style.color = "#c62828";
+        msg.textContent = "Save failed: " + insertErr.message;
+        return;
+      }
+
+      msg.style.color = "#0a7a33";
+      msg.textContent = `Shirt added with ${uploadedUrls.length} photo(s)!`;
+      e.target.reset();
+      document.getElementById("imgPreview").innerHTML = "";
+      loadProducts();
+    };
+
+    async function loadProducts() {
+      const { data, error } = await sb.from("products").select("*").order("created_at", { ascending: false });
+      const list = document.getElementById("prodList");
+      if (error || !data) { list.textContent = "Could not load products."; return; }
+      if (!data.length) { list.textContent = "No shirts yet."; return; }
+
+      list.innerHTML = data.map(p => {
+        const imgs = (p.images && p.images.length) ? p.images : (p.image_url ? [p.image_url] : []);
+        return `
+          <div class="prod-item">
+            <img src="${imgs[0] || ""}" alt="${p.name}" />
+            <strong>${p.name}</strong>
+            <span>Rs. ${p.price_pkr.toLocaleString()} • ${imgs.length} photo(s)</span>
+            <button class="btn btn-danger" onclick="deleteProduct('${p.id}')">Delete</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.deleteProduct = async (id) => {
+      if (!confirm("Delete this shirt?")) return;
+      await sb.from("products").delete().eq("id", id);
+      loadProducts();
+    };
+
+    async function loadOrders() {
+      const { data, error } = await sb.from("orders").select("*").order("created_at", { ascending: false });
+      const body = document.getElementById("ordersBody");
+      if (error || !data) { body.innerHTML = `<tr><td colspan="6">Could not load orders.</td></tr>`; return; }
+      if (!data.length) { body.innerHTML = `<tr><td colspan="6">No orders yet.</td></tr>`; return; }
+
+      body.innerHTML = data.map(o => {
+        const itemsText = (o.items || []).map(i => `${i.name} (${i.size}) x${i.qty}`).join("<br>");
+        const date = new Date(o.created_at).toLocaleDateString("en-PK");
+        return `
+          <tr>
+            <td>${date}</td>
+            <td><strong>${o.customer_name}</strong><br>${o.phone}<br>${o.city} — ${o.address}</td>
+            <td>${itemsText}</td>
+            <td><strong>Rs. ${o.total_pkr.toLocaleString()}</strong></td>
+            <td>${o.payment_method}</td>
+            <td>
+              <select onchange="updateOrderStatus('${o.id}', this.value)">
+                ${["pending", "confirmed", "shipped", "delivered", "cancelled"].map(s =>
+                  `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`
+                ).join("")}
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.updateOrderStatus = async (id, status) => {
+      await sb.from("orders").update({ status }).eq("id", id);
+    };
+
+    checkSession();
+  </script>
+</body>
+</html>
