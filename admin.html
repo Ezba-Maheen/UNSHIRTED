@@ -74,6 +74,7 @@
       font-size: 0.9rem;
     }
     .field input:focus, .field textarea:focus { outline: none; border-color: #0d0d0d; }
+    .hint { font-size: 0.75rem; color: #777; margin-top: 4px; }
     .msg { font-size: 0.85rem; margin-top: 10px; }
 
     .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
@@ -93,6 +94,12 @@
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px;
     }
+    .upload-section {
+      border: 1px dashed #d4d4d4;
+      background: #fafafa;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
     .preview-strip {
       display: flex;
       gap: 8px;
@@ -104,6 +111,11 @@
       height: 80px;
       object-fit: cover;
       border: 1px solid #e5e5e5;
+    }
+    .preview-strip img.main-cover {
+      width: 78px;
+      height: 98px;
+      border: 2px solid #0d0d0d;
     }
 
     .prod-grid {
@@ -176,16 +188,33 @@
               <label>Price (PKR)</label>
               <input type="number" id="pPrice" required placeholder="1850" />
             </div>
-            <div class="field">
-              <label>Product Images (Select Multiple)</label>
-              <input type="file" id="pImages" accept="image/*" multiple required />
-              <div id="imgPreview" class="preview-strip"></div>
-            </div>
           </div>
+
           <div class="field">
             <label>Description</label>
             <textarea id="pDesc" rows="2" placeholder="Heavyweight 200 GSM white cotton tee."></textarea>
           </div>
+
+          <!-- 1. Separate Main Grid / Cover Image -->
+          <div class="upload-section">
+            <div class="field" style="margin-bottom:0;">
+              <label for="pMainImage">1. Main Grid Image (Hanged Shirt — Cover)</label>
+              <input type="file" id="pMainImage" accept="image/*" required />
+              <div class="hint">Only this image will appear on the main grid and hero deck.</div>
+              <div id="mainImgPreview" class="preview-strip"></div>
+            </div>
+          </div>
+
+          <!-- 2. Separate Product Gallery Images -->
+          <div class="upload-section">
+            <div class="field" style="margin-bottom:0;">
+              <label for="pGalleryImages">2. Product Gallery Images (On-Model / Extra Photos)</label>
+              <input type="file" id="pGalleryImages" accept="image/*" multiple />
+              <div class="hint">Optional. Select multiple photos for the product detail page gallery.</div>
+              <div id="galleryImgPreview" class="preview-strip"></div>
+            </div>
+          </div>
+
           <button type="submit" class="btn" id="saveProdBtn">Upload &amp; Save Shirt</button>
           <div class="msg" id="prodMsg"></div>
         </form>
@@ -220,7 +249,6 @@
   </div>
 
   <script>
-    // PASTE YOUR SUPABASE KEYS
     const SUPABASE_URL = "https://hqzsqspjcxsmrabyziwy.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_T6eSqKcNhYHdki1FBN7lcA_TWvMONQF";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -275,9 +303,22 @@
       };
     });
 
-    // Multi-image preview
-    document.getElementById("pImages").onchange = (e) => {
-      const preview = document.getElementById("imgPreview");
+    // Main Grid Image preview
+    document.getElementById("pMainImage").onchange = (e) => {
+      const preview = document.getElementById("mainImgPreview");
+      preview.innerHTML = "";
+      const file = e.target.files[0];
+      if (file) {
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(file);
+        img.className = "main-cover";
+        preview.appendChild(img);
+      }
+    };
+
+    // Gallery Images preview
+    document.getElementById("pGalleryImages").onchange = (e) => {
+      const preview = document.getElementById("galleryImgPreview");
       preview.innerHTML = "";
       Array.from(e.target.files).forEach(file => {
         const img = document.createElement("img");
@@ -286,37 +327,58 @@
       });
     };
 
-    // Upload multiple images + insert product
+    async function uploadFile(file) {
+      const ext = file.name.split(".").pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+      const { error: uploadErr } = await sb.storage
+        .from("products")
+        .upload(fileName, file, { contentType: file.type });
+
+      if (uploadErr) {
+        throw new Error(uploadErr.message);
+      }
+
+      const { data: { publicUrl } } = sb.storage.from("products").getPublicUrl(fileName);
+      return publicUrl;
+    }
+
+    // Upload main cover image first, then gallery images
     document.getElementById("addProductForm").onsubmit = async (e) => {
       e.preventDefault();
       const btn = document.getElementById("saveProdBtn");
       const msg = document.getElementById("prodMsg");
-      const files = Array.from(document.getElementById("pImages").files);
-      if (!files.length) return;
+      const mainFile = document.getElementById("pMainImage").files[0];
+      const galleryFiles = Array.from(document.getElementById("pGalleryImages").files);
 
+      if (!mainFile) {
+        msg.style.color = "#c62828";
+        msg.textContent = "Please select a Main Grid Image (hanged shirt).";
+        return;
+      }
+
+      const totalFiles = 1 + galleryFiles.length;
       btn.disabled = true;
-      btn.textContent = `Uploading ${files.length} image(s)...`;
+      btn.textContent = `Uploading ${totalFiles} image(s)...`;
       msg.textContent = "";
 
       const uploadedUrls = [];
-      for (const file of files) {
-        const ext = file.name.split(".").pop();
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      try {
+        // Always upload Main Grid Image first so uploadedUrls[0] is the cover
+        const mainUrl = await uploadFile(mainFile);
+        uploadedUrls.push(mainUrl);
 
-        const { error: uploadErr } = await sb.storage
-          .from("products")
-          .upload(fileName, file, { contentType: file.type });
-
-        if (uploadErr) {
-          btn.disabled = false;
-          btn.textContent = "Upload & Save Shirt";
-          msg.style.color = "#c62828";
-          msg.textContent = "Upload failed: " + uploadErr.message;
-          return;
+        // Then upload any additional gallery photos
+        for (const file of galleryFiles) {
+          const url = await uploadFile(file);
+          uploadedUrls.push(url);
         }
-
-        const { data: { publicUrl } } = sb.storage.from("products").getPublicUrl(fileName);
-        uploadedUrls.push(publicUrl);
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Upload & Save Shirt";
+        msg.style.color = "#c62828";
+        msg.textContent = "Upload failed: " + err.message;
+        return;
       }
 
       const { error: insertErr } = await sb.from("products").insert([{
@@ -338,9 +400,10 @@
       }
 
       msg.style.color = "#0a7a33";
-      msg.textContent = `Shirt added with ${uploadedUrls.length} photo(s)!`;
+      msg.textContent = `Shirt added! 1 main grid image + ${galleryFiles.length} gallery photo(s).`;
       e.target.reset();
-      document.getElementById("imgPreview").innerHTML = "";
+      document.getElementById("mainImgPreview").innerHTML = "";
+      document.getElementById("galleryImgPreview").innerHTML = "";
       loadProducts();
     };
 
