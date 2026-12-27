@@ -7,6 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       background: #ffffff;
@@ -53,12 +54,15 @@
 
     /* Hero with Swipeable Card Stack */
     .hero {
-      padding: 56px 6% 52px;
+      padding: 58px 6% 54px;
       border-bottom: 1px solid #eaeaea;
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
       gap: 40px;
       align-items: center;
+      background-color: #fafafa;
+      background-image: radial-gradient(#dcdcdc 1px, transparent 1px);
+      background-size: 24px 24px;
     }
     @media (max-width: 860px) {
       .hero {
@@ -69,12 +73,15 @@
     }
     .hero .tag {
       display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      margin-bottom: 14px;
-      color: #666;
+      margin-bottom: 16px;
+      color: #0d0d0d;
+      background: #fff;
+      border: 1px solid #d4d4d4;
+      padding: 5px 12px;
     }
     .hero h1 {
       font-size: clamp(2.8rem, 7vw, 5.2rem);
@@ -82,13 +89,62 @@
       letter-spacing: -0.045em;
       line-height: 0.95;
       max-width: 720px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
       text-transform: uppercase;
+      text-shadow: 5px 5px 0px rgba(0, 0, 0, 0.12);
     }
     .hero p {
-      font-size: 1.05rem;
-      color: #555;
-      max-width: 460px;
+      font-size: 1.08rem;
+      color: #333;
+      max-width: 480px;
+      line-height: 1.6;
+      margin-bottom: 26px;
+      font-weight: 500;
+    }
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #0d0d0d;
+      color: #fff;
+      text-decoration: none;
+      padding: 13px 26px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.18);
+    }
+    .hero-cta:hover {
+      background: #1f1f1f;
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Scrolling Marquee Bar */
+    .marquee {
+      background: #0d0d0d;
+      color: #fff;
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 11px 0;
+      border-bottom: 1px solid #0d0d0d;
+    }
+    .marquee-track {
+      display: inline-block;
+      animation: marqueeScroll 24s linear infinite;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .marquee-track span {
+      margin-right: 36px;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
     }
 
     /* Swipe Deck */
@@ -110,10 +166,10 @@
       position: absolute;
       inset: 0;
       background: #f5f5f5;
-      border: 1px solid #e0e0e0;
+      border: 1px solid #d4d4d4;
       overflow: hidden;
       cursor: grab;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+      box-shadow: 0 14px 34px rgba(0,0,0,0.12);
       transition: transform 0.25s ease, opacity 0.25s ease;
       display: flex;
       flex-direction: column;
@@ -154,13 +210,13 @@
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #888;
+      color: #666;
       display: flex;
       align-items: center;
       gap: 10px;
     }
     .deck-reset-btn {
-      background: none;
+      background: #fff;
       border: 1px solid #ccc;
       padding: 4px 10px;
       font-size: 0.7rem;
@@ -581,7 +637,8 @@
       <div>
         <span class="tag">Drop 01 — Limited Run</span>
         <h1>DARE TO WEAR</h1>
-        <p>Heavyweight 200 GSM white cotton tees printed in small batches. Delivered nationwide across Pakistan via COD, Easypaisa, or SadaPay / Raast.</p>
+        <p>Quiet tees are boring. Say what you're actually thinking without opening your mouth — wear the thoughts you're not supposed to say out loud. Small-batch drops. Zero restocks.</p>
+        <a href="#all-tees" class="hero-cta">Shop Drop 01 &rarr;</a>
       </div>
 
       <!-- Swipeable Hanged T-Shirt Card Stack -->
@@ -594,7 +651,28 @@
       </div>
     </section>
 
-    <main>
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>DROP 01 LIVE</span>
+        <span>•</span>
+        <span>200 GSM PURE WHITE COTTON</span>
+        <span>•</span>
+        <span>SMALL-BATCH DROPS — ZERO RESTOCKS</span>
+        <span>•</span>
+        <span>COD, EASYPAISA &amp; SADAPAY / RAAST ACROSS PAKISTAN</span>
+        <span>•</span>
+        <span>DROP 01 LIVE</span>
+        <span>•</span>
+        <span>200 GSM PURE WHITE COTTON</span>
+        <span>•</span>
+        <span>SMALL-BATCH DROPS — ZERO RESTOCKS</span>
+        <span>•</span>
+        <span>COD, EASYPAISA &amp; SADAPAY / RAAST ACROSS PAKISTAN</span>
+        <span>•</span>
+      </div>
+    </div>
+
+    <main id="all-tees">
       <div class="section-head">
         <h2>All Tees</h2>
         <span id="productCount">Loading...</span>
@@ -771,7 +849,6 @@
       const deck = document.getElementById("swipeDeck");
       deck.innerHTML = "";
 
-      // Collect card items from live products (or multiple images of 1 product)
       let deckItems = [];
       if (products.length >= 2) {
         deckItems = products.map(p => ({
@@ -791,13 +868,12 @@
         }));
       }
 
-      // Render in reverse so index 0 sits on top
       const reversed = [...deckItems].reverse();
       reversed.forEach((item, i) => {
         const depth = reversed.length - 1 - i;
         const card = document.createElement("div");
         card.className = "swipe-card";
-        const rot = depth === 0 ? 0 : (depth % 2 === 0 ? 3 : -3) * Math.min(depth, 2);
+        const rot = depth === 0 ? 0 : (depth % 2 === 0 ? 3.5 : -3.5) * Math.min(depth, 2);
         const shiftY = depth * 6;
         const scale = Math.max(0.92, 1 - depth * 0.03);
         card.style.transform = `translateY(${shiftY}px) rotate(${rot}deg) scale(${scale})`;
@@ -845,14 +921,12 @@
 
         const dist = Math.hypot(currentX, currentY);
         if (dist < 10) {
-          // Treat as a tap -> open product detail
           card.style.transform = "";
           openProductDetail(productId);
           return;
         }
 
         if (dist > 85) {
-          // Flick away in the swipe direction (left, right, up, or down)
           const flyX = currentX * 4;
           const flyY = currentY * 4;
           card.style.opacity = "0";
@@ -865,7 +939,6 @@
             }
           }, 260);
         } else {
-          // Snap back
           card.style.transform = "translate(0px, 0px) rotate(0deg)";
         }
       };
@@ -1147,7 +1220,6 @@
       btn.textContent = "Placing Order...";
       statusMsg.textContent = "";
 
-      // 1. Save order to Supabase
       if (sb) {
         const { error } = await sb.from("orders").insert([{
           customer_name: name,
@@ -1168,7 +1240,6 @@
         }
       }
 
-      // 2. Send customer confirmation email via EmailJS (if configured)
       if (EMAILJS_PUBLIC_KEY && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID) {
         fetch("https://api.emailjs.com/api/v1.0/email/send", {
           method: "POST",
@@ -1192,7 +1263,6 @@
         }).catch(() => {});
       }
 
-      // 3. Ping seller on WhatsApp via CallMeBot (if configured)
       if (CALLMEBOT_API_KEY) {
         const sellerMsg = encodeURIComponent(
           `New UNSHIRTED Order (${orderRef})\n${itemsText}\nTotal: Rs. ${total_pkr.toLocaleString()} (${payment_method})\nCustomer: ${name} (${phone})\n${city} - ${address}`
@@ -1200,7 +1270,6 @@
         fetch(`https://api.callmebot.com/whatsapp.php?phone=${SELLER_WHATSAPP}&text=${sellerMsg}&apikey=${CALLMEBOT_API_KEY}`, { mode: "no-cors" }).catch(() => {});
       }
 
-      // 4. Show in-app confirmation receipt (no WhatsApp redirect for customer)
       cart = [];
       saveCart();
       btn.textContent = "Place Order";
